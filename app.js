@@ -324,6 +324,7 @@ function showProjCard(id) {
 }
 function hideProjCard() { $('projCard').classList.add('hidden'); pcId = null; }
 $('pcClose').addEventListener('click', hideProjCard);
+$('pcAddr').addEventListener('click', () => { const id = pcId; hideProjCard(); openDetail(id); });
 $('pcStatus').addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-s]'); if (!b) return; const p = S.projects.find((x) => x.id === pcId); if (!p) return;
   p.status = b.dataset.s; p.statusAt = new Date().toISOString(); await saveProjects(); renderProjMarkers(); showProjCard(p.id);
@@ -1035,34 +1036,28 @@ function renderProjects() {
   const rows = S.projects.map((p, i) => ({ p, i })).filter(({ p }) => (projFilter === 'all' || statusOf(p).id === projFilter) &&
     (!q || [p.address, p.note, p.stage, ...(p.contacts || []).map((c) => c.name + ' ' + c.phone)].join(' ').includes(q)));
   const overlay = $('projects').classList.contains('as-overlay');
-  list.innerHTML = rows.map(({ p, i }) => { const st = statusOf(p); return `
-    <div class="proj2" data-i="${i}" style="--c:${st.color}">
+  list.innerHTML = rows.map(({ p, i }) => { const st = statusOf(p); const c0 = (p.contacts || [])[0]; const tel = c0 ? String(c0.phone || '').replace(/[^\d+]/g, '') : ''; const last = (p.log || []).slice(-1)[0]; return `
+    <div class="proj2 tap" data-i="${i}" style="--c:${st.color}" role="button" tabindex="0" aria-label="פרטי הפרויקט ${esc(p.address)}">
       <div class="p2-head">
-        ${p.photos && p.photos.length ? `<img src="${p.photos[0]}" alt="תמונת הפרויקט" data-photo="0" class="p2-img">` : '<div class="p2-img p2-noimg" aria-hidden="true">🏗️</div>'}
+        ${p.photos && p.photos.length ? `<img src="${p.photos[0]}" alt="" class="p2-img">` : '<div class="p2-img p2-noimg" aria-hidden="true">🏗️</div>'}
         <div class="col gap4 grow">
           <b class="p2-addr">${esc(p.address)}</b>
           <div class="p2-meta"><span class="p2-status">${st.label}</span>${p.stage ? `<span>${esc(p.stage)}</span>` : ''}<span>${new Date(p.created).toLocaleDateString('he-IL')}</span>${p.photos && p.photos.length > 1 ? `<span>📷 ${p.photos.length}</span>` : ''}</div>
-          ${p.note ? `<div class="muted small p2-note">${esc(p.note)}</div>` : ''}
+          ${last ? `<div class="muted small p2-note">📝 ${esc(last.text)}</div>` : (p.note ? `<div class="muted small p2-note">${esc(p.note)}</div>` : '')}
         </div>
+        <span class="p2-chev" aria-hidden="true">‹</span>
       </div>
-      ${(p.contacts || []).length ? `<div class="p2-contacts">${p.contacts.map(contactRow).join('')}</div>` : ''}
-      <div class="p2-status-row" role="group" aria-label="סטטוס">${STATUSES.map((x) => `<button type="button" class="schip ${x.id === st.id ? 'on' : ''}" data-act="status" data-s="${x.id}" style="--c:${x.color}">${x.label}</button>`).join('')}</div>
-      <div class="p2-actions">
-        <a href="https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes" target="_blank" rel="noopener">Waze</a>
-        ${overlay ? '<button type="button" data-act="map">במפה</button>' : ''}
-        ${p.photos && p.photos.length > 1 ? '<button type="button" data-act="photos">תמונות</button>' : ''}
-        <button type="button" data-act="edit">עריכה</button>
-        <button type="button" class="del" data-act="del">מחק</button>
-      </div>
+      ${c0 ? `<div class="c-row"><span class="col"><span>${esc(c0.role || '')}${c0.name ? ' · ' + esc(c0.name) : ''}${p.contacts.length > 1 ? ` <span class="muted small">+${p.contacts.length - 1}</span>` : ''}</span></span><span class="c-actions">${tel ? `<a class="c-btn call" href="tel:${esc(tel)}" aria-label="התקשר">📞</a><a class="c-btn wa" href="https://wa.me/${esc(waNumber(tel))}?text=${encodeURIComponent(settings.waText || '')}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</span></div>` : ''}
     </div>`; }).join('') || '<div class="card muted center">אין פרויקטים בסינון הזה</div>';
 }
 $('projFilters').addEventListener('click', (ev) => { const b = ev.target.closest('[data-f]'); if (!b) return; projFilter = b.dataset.f; renderProjects(); });
 $('projSearch').addEventListener('input', (ev) => { projQuery = ev.target.value; renderProjects(); });
 $('projList').addEventListener('click', async (ev) => {
-  const ph = ev.target.closest('[data-photo]');
-  if (ph) { const p0 = S.projects[+ph.closest('.proj2').dataset.i]; openViewer(p0.photos, +ph.dataset.photo); return; }
-  const b = ev.target.closest('[data-act]'); if (!b) return;
-  const i = +b.closest('.proj2').dataset.i, p = S.projects[i];
+  if (ev.target.closest('a')) return; // call / WhatsApp
+  const card = ev.target.closest('.proj2'); if (!card) return;
+  const b = ev.target.closest('[data-act]');
+  if (!b) { openDetail(S.projects[+card.dataset.i].id); return; }
+  const i = +card.dataset.i, p = S.projects[i];
   if (b.dataset.act === 'vcf1') { openVcard(p, [p.contacts[+b.dataset.ci]]); return; }
   if (b.dataset.act === 'status') { p.status = b.dataset.s; p.statusAt = new Date().toISOString(); await saveProjects(); renderProjects(); renderProjMarkers(); return; }
   if (b.dataset.act === 'photos') { openViewer(p.photos, 0); return; }
@@ -1130,6 +1125,57 @@ $('viewerBox').addEventListener('touchend', (ev) => {
   const dx = ev.changedTouches[0].clientX - V.sx;
   if (Math.abs(dx) > 60) viewerStep(dx < 0 ? 1 : -1);
 }, { passive: true });
+
+// ================= project details =================
+let dId = null;
+function detailProject() { return S.projects.find((x) => x.id === dId); }
+function logEntry(p, text) { (p.log || (p.log = [])).push({ t: new Date().toISOString(), text }); }
+function openDetail(id) { dId = id; renderDetail(); $('projDetail').classList.remove('hidden'); }
+function closeDetail() { $('projDetail').classList.add('hidden'); dId = null; if (!$('projects').classList.contains('hidden')) renderProjects(); }
+function renderDetail() {
+  const p = detailProject(); if (!p) { closeDetail(); return; }
+  const st = statusOf(p);
+  $('pdAddr').textContent = p.address || '';
+  $('pdMeta').innerHTML = [`<span class="p2-status" style="--c:${st.color}">${st.label}</span>`, p.stage ? `<span>${esc(p.stage)}</span>` : '', `<span>נמצא ${new Date(p.created).toLocaleDateString('he-IL')}</span>`].join('');
+  $('pdPhotos').innerHTML = (p.photos || []).map((ph, k) => `<img src="${ph}" alt="תמונה ${k + 1}" data-k="${k}">`).join('') || '<div class="pd-nophoto">אין תמונות. אפשר להוסיף בעריכה</div>';
+  $('pdStatus').innerHTML = STATUSES.map((x) => `<button type="button" class="schip ${x.id === st.id ? 'on' : ''}" data-s="${x.id}" style="--c:${x.color}">${x.label}</button>`).join('');
+  $('pdContacts').innerHTML = (p.contacts || []).map(contactRow).join('') || '<span class="muted small">אין אנשי קשר</span>';
+  $('pdNote').textContent = p.note || ''; $('pdNote').classList.toggle('hidden', !p.note);
+  $('pdLog').innerHTML = (p.log || []).slice().reverse().map((l) => `<div class="log-row"><span class="muted small">${new Date(l.t).toLocaleDateString('he-IL')} ${new Date(l.t).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}</span><span>${esc(l.text)}</span></div>`).join('') || '<span class="muted small">עוד אין עדכונים</span>';
+  $('pdWaze').href = `https://waze.com/ul?ll=${p.lat},${p.lon}&navigate=yes`;
+  $('pdMap').classList.toggle('hidden', $('nav').classList.contains('hidden'));
+}
+$('pdClose').addEventListener('click', closeDetail);
+$('projDetail').addEventListener('click', (ev) => { if (ev.target.id === 'projDetail') closeDetail(); });
+$('pdPhotos').addEventListener('click', (ev) => { const im = ev.target.closest('[data-k]'); const p = detailProject(); if (im && p) openViewer(p.photos, +im.dataset.k); });
+$('pdStatus').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-s]'); const p = detailProject(); if (!b || !p || p.status === b.dataset.s) return;
+  p.status = b.dataset.s; p.statusAt = new Date().toISOString(); logEntry(p, `סטטוס: ${statusOf(p).label}`);
+  await saveProjects(); renderProjMarkers(); renderDetail();
+});
+$('pdContacts').addEventListener('click', (ev) => { const b = ev.target.closest('[data-act="vcf1"]'); const p = detailProject(); if (b && p) openVcard(p, [p.contacts[+b.dataset.ci]]); });
+$('pdLogAdd').addEventListener('click', async () => {
+  const t = $('pdLogText').value.trim(); const p = detailProject(); if (!t || !p) return;
+  logEntry(p, t); $('pdLogText').value = ''; await saveProjects(); renderDetail();
+});
+$('pdEdit').addEventListener('click', () => {
+  const i = S.projects.findIndex((x) => x.id === dId); if (i < 0) return;
+  $('projDetail').classList.add('hidden');
+  draft = JSON.parse(JSON.stringify(S.projects[i])); if (!draft.contacts.length) draft.contacts.push({ role: 'קבלן', name: '', phone: '' });
+  $('pjAddress').value = draft.address; $('pjNote').value = draft.note || ''; renderDraft();
+  $('pjSavedPill').classList.add('hidden'); $('projectSheet').classList.remove('hidden'); S.editIndex = i;
+});
+$('pdMap').addEventListener('click', () => {
+  const p = detailProject(); if (!p) return;
+  $('projDetail').classList.add('hidden'); const sec = $('projects'); sec.classList.add('hidden'); sec.classList.remove('as-overlay');
+  S.follow = false; map.setView([p.lat, p.lon], 17, { animate: true }); showProjCard(p.id);
+});
+$('pdDelete').addEventListener('click', async (ev) => {
+  const b = ev.currentTarget;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'בטוח? לחץ שוב'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'מחק'; }, 3000); return; }
+  delete b.dataset.armed; b.textContent = 'מחק';
+  S.projects = S.projects.filter((x) => x.id !== dId); await saveProjects(); renderProjMarkers(); closeDetail();
+});
 
 // ================= areas =================
 async function openArea(city) {

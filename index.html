@@ -148,7 +148,7 @@
     <div class="row between start-y">
       <div class="row gap10 grow start-y">
         <img id="pcPhoto" class="pc-photo hidden" alt="תמונת הפרויקט">
-        <div class="col gap4 grow"><b id="pcAddr"></b><span class="muted small" id="pcInfo"></span></div>
+        <div class="col gap4 grow"><button type="button" id="pcAddr" class="pc-addr"></button><span class="muted small" id="pcInfo"></span></div>
       </div>
       <button class="icon-btn small-x" id="pcClose" aria-label="סגור">✕</button>
     </div>
@@ -278,6 +278,32 @@
     <div id="projList" class="col gap12"></div>
   </div>
 </section>
+
+<!-- ===== Project details ===== -->
+<div id="projDetail" class="overlay hidden">
+  <div class="sheet tall col gap14">
+    <div class="grip"></div>
+    <div class="row between start-y">
+      <div class="col gap6 grow"><h2 id="pdAddr"></h2><div id="pdMeta" class="p2-meta"></div></div>
+      <button class="icon-btn small-x" id="pdClose" aria-label="סגור">✕</button>
+    </div>
+    <div id="pdPhotos" class="pd-photos"></div>
+    <div class="col gap8"><span class="muted small">סטטוס</span><div id="pdStatus" class="p2-status-row" role="group" aria-label="סטטוס"></div></div>
+    <div class="col gap8"><span class="muted small">אנשי קשר</span><div id="pdContacts" class="col gap10"></div></div>
+    <div id="pdNote" class="pd-note hidden"></div>
+    <div class="col gap8">
+      <span class="muted small">יומן מעקב</span>
+      <div class="row gap8"><input id="pdLogText" class="search-input grow" type="text" placeholder="לדוגמה: דיברתי עם יגאל, לחזור בינואר"><button class="btn primary" id="pdLogAdd">הוסף</button></div>
+      <div id="pdLog" class="col gap8"></div>
+    </div>
+    <div class="p2-actions">
+      <a class="pd-act" id="pdWaze" target="_blank" rel="noopener">Waze</a>
+      <button type="button" id="pdMap">במפה</button>
+      <button type="button" id="pdEdit">עריכה</button>
+      <button type="button" class="del" id="pdDelete">מחק</button>
+    </div>
+  </div>
+</div>
 
 <!-- ===== Settings ===== -->
 <div id="settingsSheet" class="overlay hidden">
