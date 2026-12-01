@@ -175,6 +175,11 @@ function initMap() {
   const b = L.latLngBounds(S.g.reqEdges.map((e) => e.ll[0]));
   map.fitBounds(b);
   map.on('dragstart', () => { S.follow = false; });
+  // a pinch or wheel zoom by the user stops following, so the map does not jump back
+  const el = map.getContainer();
+  el.addEventListener('touchstart', (ev) => { if (ev.touches.length > 1) { S.follow = false; updateAreaHere(); } }, { passive: true });
+  el.addEventListener('wheel', () => { S.follow = false; }, { passive: true });
+  map.on('zoomend', () => { if (!S.follow) updateAreaHere(); });
   map.on('moveend zoomend', () => { if (!S.follow && S.g) refreshVisibleEdges(); updateAreaHere(); });
   map.on('click', onMapTap);
   setTimeout(() => map.invalidateSize(), 50);
@@ -253,7 +258,7 @@ function frame(now) {
     const size = map.getSize();
     const panelTop = (document.querySelector('.nav-panel')?.getBoundingClientRect().top) || size.y;
     const want = L.point(size.x / 2, settings.headingUp ? panelTop * 0.74 : panelTop * 0.5);
-    if (A.jump || map.getZoom() < 15) { map.setView(ll, Math.max(map.getZoom(), 17), { animate: false }); A.jump = false; }
+    if (A.jump) { map.setView(ll, Math.max(map.getZoom(), 16), { animate: false }); A.jump = false; }
     const cp = map.latLngToContainerPoint(ll), off = cp.subtract(want);
     if (Math.abs(off.x) > 400 || Math.abs(off.y) > 400) map.setView(ll, map.getZoom(), { animate: false });
     else if (Math.abs(off.x) > 0.15 || Math.abs(off.y) > 0.15) { map._rawPanBy(off); map.fire('move'); A.dirty = true; }
@@ -416,9 +421,10 @@ $('areaSheet').addEventListener('click', (ev) => {
   $('areaSheet').classList.add('hidden');
   if (b.dataset.focus === 'all') setFocus(null);
   else if (b.dataset.focus === 'view') {
-    const poly = viewPolygon(), ids = idsInPolygon(poly);
-    if (!ids.size) { toast('אין רחובות באזור שעל המסך'); return; }
-    setFocus({ type: 'view', name: 'אזור שבחרת', poly, ids });
+    // pick mode: zoom out, let the user move the map, then tap the 🎯 button
+    S.follow = false; map.setZoom(Math.min(map.getZoom(), 14));
+    setTimeout(updateAreaHere, 400);
+    toast('הזז והקטן את המפה לאזור שרוצים, ואז לחץ "עבוד על האזור הזה"', 4500);
   } else { const h = S.hoods[+b.dataset.hood]; setFocus({ type: 'hood', name: h.name, ids: h.ids }); }
 });
 
