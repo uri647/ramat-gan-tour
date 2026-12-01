@@ -118,6 +118,9 @@
     <button class="icon-btn float" id="muteBtn" aria-label="השתק הוראות קוליות">
       <svg id="muteIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
     </button>
+    <button class="icon-btn float" id="navProjBtn" aria-label="רשימת הפרויקטים">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="#D97706"/><circle cx="4" cy="12" r="1.2" fill="#D97706"/><circle cx="4" cy="18" r="1.2" fill="#D97706"/></svg>
+    </button>
     <button class="icon-btn float" id="areasBtn" aria-label="בחר שכונה להתמקד בה">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
     </button>
@@ -129,6 +132,7 @@
     </button>
   </div>
 
+  <button id="areaHereBtn" class="area-here hidden">🎯 עבוד על האזור הזה</button>
   <div id="streetCard" class="street-card hidden">
     <div class="row between center-y">
       <div class="col"><b id="scName"></b><span class="muted small" id="scInfo"></span></div>
@@ -149,6 +153,7 @@
       <button class="icon-btn small-x" id="pcClose" aria-label="סגור">✕</button>
     </div>
     <div id="pcContacts" class="col gap8"></div>
+    <div id="pcStatus" class="p2-status-row" role="group" aria-label="סטטוס"></div>
     <div class="row gap8">
       <a class="btn secondary grow" id="pcWaze" target="_blank" rel="noopener">Waze</a>
       <button class="btn secondary grow" id="pcEdit">עריכה</button>
@@ -215,7 +220,7 @@
         <h2>פרויקט חדש</h2>
         <input id="pjAddress" class="plain-input" type="text" placeholder="כתובת">
       </div>
-      <div class="pill green-pill">המיקום נשמר ✓</div>
+      <div class="row gap8 center-y"><div class="pill green-pill" id="pjSavedPill">המיקום נקלט ✓</div><button class="icon-btn small-x" id="pjClose" aria-label="סגור בלי לשמור">✕</button></div>
     </div>
 
     <div class="row gap10 wrap" id="pjPhotos">
@@ -268,6 +273,8 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
       </button>
     </div>
+    <input id="projSearch" class="search-input" type="search" placeholder="חיפוש לפי כתובת, שם או טלפון">
+    <div id="projFilters" class="fchips"></div>
     <div id="projList" class="col gap12"></div>
   </div>
 </section>
