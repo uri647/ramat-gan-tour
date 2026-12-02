@@ -202,3 +202,6 @@ a.btn{text-decoration:none}
 .log-row{display:flex;flex-direction:column;gap:2px;background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
 .gap6{gap:6px}
 .pc-addr{border:none;background:none;padding:0;font:inherit;font-weight:700;font-size:15px;text-align:right;color:var(--text);text-decoration:underline;text-decoration-color:#CBD5E1;cursor:pointer}
+.hood-label{transform:translate(-50%,-50%);background:#fff;border:2px solid var(--c);color:#0F172A;border-radius:12px;padding:4px 9px;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(15,23,42,.18);display:inline-flex;gap:6px;align-items:center;cursor:pointer;direction:rtl}
+.hood-label span{color:var(--c);font-weight:800}
+.hood-label.on{background:var(--c);color:#fff}.hood-label.on span{color:#fff}

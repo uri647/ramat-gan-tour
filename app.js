@@ -181,6 +181,8 @@ function initMap() {
   el.addEventListener('wheel', () => { S.follow = false; }, { passive: true });
   map.on('zoomend', () => { if (!S.follow) updateAreaHere(); });
   map.on('moveend zoomend', () => { if (!S.follow && S.g) refreshVisibleEdges(); updateAreaHere(); });
+  map.on('zoomend', updateHoodLayer);
+  setTimeout(buildHoodLayer, 0);
   map.on('click', onMapTap);
   setTimeout(() => map.invalidateSize(), 50);
 }
@@ -399,7 +401,7 @@ function setFocus(f, silent) {
   S.progress.focus = S.focus ? { type: S.focus.type, name: S.focus.name, poly: S.focus.poly || null } : null;
   saveProgress(true);
   if (map) for (const e of S.g.reqEdges) styleEdge(e.id);
-  renderNavStats(); $('areasBtn').classList.toggle('on', !!S.focus);
+  renderNavStats(); $('areasBtn').classList.toggle('on', !!S.focus); buildHoodLayer();
   if (S.mode !== 'idle') { S.lastEdge = -1; replan(); updateInstruction(); }
   if (!silent) toast(S.focus ? `מתמקד ב${S.focus.name}: ${focusPct(S.focus.ids)}% כבר נסעת` : 'חזרה לכל העיר');
 }
@@ -466,6 +468,44 @@ $('areaHereBtn').addEventListener('click', () => {
   setFocus({ type: 'view', name: 'אזור שבחרת', poly, ids });
   S.follow = true; A.jump = true; updateAreaHere();
 });
+
+// ================= neighbourhoods on the zoomed-out map =================
+let hoodLayer = null;
+function hull(pts) {
+  const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (P.length < 3) return P;
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of P) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+const HOOD_COLORS = ['#2563EB', '#D97706', '#7C3AED', '#0891B2', '#DB2777', '#16A34A', '#9333EA', '#EA580C'];
+function buildHoodLayer() {
+  if (hoodLayer) { hoodLayer.remove(); hoodLayer = null; }
+  if (!map || !(S.hoods || []).length) return;
+  hoodLayer = L.layerGroup();
+  const g = S.g;
+  S.hoods.forEach((h, idx) => {
+    const pts = []; let sx = 0, sy = 0;
+    for (const id of h.ids) { const e = g.edges[id]; const m = e.pts[Math.floor(e.pts.length / 2)]; pts.push(m); sx += m[0]; sy += m[1]; }
+    if (pts.length < 3) return;
+    const ring = hull(pts).map(([x, y]) => g.proj.toLL(x, y));
+    const color = HOOD_COLORS[idx % HOOD_COLORS.length];
+    const pct = focusPct(h.ids), on = S.focus && S.focus.name === h.name;
+    const pick = (ev) => { if (ev) L.DomEvent.stopPropagation(ev); setFocus({ type: 'hood', name: h.name, ids: h.ids }); S.follow = true; A.jump = true; updateAreaHere(); };
+    L.polygon(ring, { color, weight: on ? 4 : 2, opacity: 0.9, fillColor: color, fillOpacity: on ? 0.16 : 0.07, dashArray: on ? null : '6 5' }).on('click', pick).addTo(hoodLayer);
+    const c = g.proj.toLL(sx / pts.length, sy / pts.length);
+    L.marker(c, { icon: L.divIcon({ className: '', iconSize: null, html: `<div class="hood-label${on ? ' on' : ''}" style="--c:${color}">${esc(h.name)}<span>${pct}%</span></div>` }) }).on('click', pick).addTo(hoodLayer);
+  });
+  updateHoodLayer();
+}
+function updateHoodLayer() {
+  if (!map || !hoodLayer) return;
+  const show = map.getZoom() <= 15;
+  if (show && !map.hasLayer(hoodLayer) && Date.now() - (S.hoodBuiltAt || 0) > 30000) { S.hoodBuiltAt = Date.now(); buildHoodLayer(); return; }
+  if (show && !map.hasLayer(hoodLayer)) hoodLayer.addTo(map); else if (!show && map.hasLayer(hoodLayer)) hoodLayer.remove();
+}
 
 // ================= drive toward home =================
 async function getHome() {
