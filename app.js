@@ -350,6 +350,8 @@ $('pcEdit').addEventListener('click', () => {
 // ================= automatic area switch =================
 async function maybeSwitchArea(lat, lon) {
   if (S.switching || (S.lastAreaTry && Date.now() - S.lastAreaTry < 60000)) return;
+  // only when clearly outside the current area's own streets
+  { const [cx, cy] = S.g.proj.toXY(lat, lon); if (C.nearestReqDistance(S.g, cx, cy, 1000) < 400) return; }
   S.switching = true; S.lastAreaTry = Date.now();
   try {
     const m = await prebuiltList();
@@ -359,7 +361,7 @@ async function maybeSwitchArea(lat, lon) {
       let d = null; try { d = await idb.get('graph:' + city); } catch {}
       if (!d) { try { d = await (await fetch('data/' + m[city])).json(); await idb.set('graph:' + city, d); } catch { continue; } }
       const g2 = C.deserializeGraph(d); const [x2, y2] = g2.proj.toXY(lat, lon);
-      if (C.nearestEdgeDistance(g2, x2, y2, 240) < 80) {
+      if (C.nearestReqDistance(g2, x2, y2, 240) < 60) { // inside that area's own streets, not its access roads
         saveProgress(true); stopNav();
         await openArea(city);
         toast(`עברתי לאזור ${city}`, 3500);
@@ -827,7 +829,7 @@ function focusPct(ids) {
 function renderNavStats() {
   const d = dayStats();
   const pct = S.focus ? focusPct(S.focus.ids) : Math.floor(S.cov.coveredLen() / S.g.totalReqLen * 1000) / 10;
-  $('navPctLabel').textContent = S.focus ? S.focus.name : 'כל העיר';
+  $('navPctLabel').textContent = S.focus ? S.focus.name : settings.city;
   const fc = $('focusChip'); fc.textContent = S.focus ? `מתמקד ב${S.focus.name}  ✕` : ''; fc.classList.toggle('hidden', !S.focus);
   $('navToday').textContent = `${km(d.m)} ק״מ · ${d.streets} רחובות`;
   $('navPct').textContent = pct.toFixed(pct < 10 ? 1 : 0) + '%';

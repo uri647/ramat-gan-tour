@@ -257,6 +257,14 @@ export function nearEdges(g, x, y, radius) {
   return [...best.values()];
 }
 
+/** Distance to the nearest street that belongs to the area itself (not access roads around it). */
+export function nearestReqDistance(g, x, y, maxR = 2000) {
+  for (let r = 60; r <= maxR; r *= 2) {
+    const c = nearEdges(g, x, y, r).filter((m) => g.edges[m.e].req);
+    if (c.length) return Math.min(...c.map((m) => m.d));
+  }
+  return Infinity;
+}
 export function nearestEdgeDistance(g, x, y, maxR = 2000) {
   for (let r = 60; r <= maxR; r *= 2) {
     const c = nearEdges(g, x, y, r);
